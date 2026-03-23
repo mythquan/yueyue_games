@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小老鼠偷油吃 - 吱吱~</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Comic Sans MS', 'Segoe UI', cursive, sans-serif;
+    overflow: hidden;
+    user-select: none;
+    color: #fff;
+  }
+
+  /* ---- 星星背景 ---- */
+  .stars {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .twinkle-star {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: #fff;
+    border-radius: 50%;
+    animation: twinkle var(--dur) ease-in-out infinite;
+    opacity: 0.6;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.5); }
+  }
+
+  /* ---- 月亮 ---- */
+  .moon {
+    position: fixed;
+    top: 40px;
+    right: 80px;
+    width: 60px;
+    height: 60px;
+    background: #fff9c4;
+    border-radius: 50%;
+    box-shadow: 0 0 30px rgba(255,249,196,0.5), 0 0 60px rgba(255,249,196,0.2);
+    z-index: 1;
+  }
+  .moon::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: 12px;
+    width: 50px;
+    height: 50px;
+    background: #1a1a2e;
+    border-radius: 50%;
+  }
+
+  /* ---- 标题 ---- */
+  h1 {
+    font-size: 36px;
+    color: #ffcc02;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.3), 0 0 20px rgba(255,204,2,0.3);
+    margin-bottom: 8px;
+    letter-spacing: 3px;
+    z-index: 2;
+    animation: titleGlow 3s ease-in-out infinite;
+  }
+  @keyframes titleGlow {
+    0%, 100% { text-shadow: 2px 2px 0 rgba(0,0,0,0.3), 0 0 20px rgba(255,204,2,0.3); }
+    50% { text-shadow: 2px 2px 0 rgba(0,0,0,0.3), 0 0 30px rgba(255,204,2,0.5); }
+  }
+
+  /* ---- 信息栏 ---- */
+  .info-bar {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 10px;
+    font-size: 18px;
+    z-index: 2;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .info-bar span {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(5px);
+    padding: 6px 18px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .timer { color: #fff; font-weight: bold; }
+  .timer.warning { color: #ff5252; animation: timerPulse 0.5s ease-in-out infinite; }
+  @keyframes timerPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  /* ---- 游戏区域 ---- */
+  .game-wrapper {
+    position: relative;
+    z-index: 2;
+  }
+
+  canvas {
+    border-radius: 12px;
+    box-shadow: 0 0 40px rgba(255,204,2,0.15), 0 8px 30px rgba(0,0,0,0.4);
+    border: 3px solid rgba(255,204,2,0.3);
+    display: block;
+  }
+
+  /* ---- 难度选择 ---- */
+  .menu {
+    z-index: 10;
+    text-align: center;
+  }
+  .menu h2 {
+    font-size: 28px;
+    color: #ffcc02;
+    margin-bottom: 20px;
+  }
+  .difficulty-btns {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .diff-btn {
+    font-size: 20px;
+    padding: 15px 30px;
+    border: 3px solid;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    transition: transform 0.2s, box-shadow 0.2s;
+    min-width: 140px;
+  }
+  .diff-btn:hover {
+    transform: scale(1.08) translateY(-3px);
+  }
+  .diff-easy {
+    background: rgba(102,187,106,0.2);
+    border-color: #66bb6a;
+    color: #66bb6a;
+    box-shadow: 0 4px 15px rgba(102,187,106,0.3);
+  }
+  .diff-easy:hover { box-shadow: 0 6px 25px rgba(102,187,106,0.5); }
+  .diff-medium {
+    background: rgba(255,167,38,0.2);
+    border-color: #ffa726;
+    color: #ffa726;
+    box-shadow: 0 4px 15px rgba(255,167,38,0.3);
+  }
+  .diff-medium:hover { box-shadow: 0 6px 25px rgba(255,167,38,0.5); }
+  .diff-hard {
+    background: rgba(239,83,80,0.2);
+    border-color: #ef5350;
+    color: #ef5350;
+    box-shadow: 0 4px 15px rgba(239,83,80,0.3);
+  }
+  .diff-hard:hover { box-shadow: 0 6px 25px rgba(239,83,80,0.5); }
+
+  .menu-hint {
+    margin-top: 18px;
+    font-size: 15px;
+    color: rgba(255,255,255,0.5);
+  }
+
+  /* ---- 结果画面 ---- */
+  .result-screen {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .result-screen.show { display: flex; }
+  .result-box {
+    padding: 45px 60px;
+    border-radius: 25px;
+    text-align: center;
+    animation: resultPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    max-width: 420px;
+  }
+  @keyframes resultPop {
+    0% { transform: scale(0) rotate(-8deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .result-box.win {
+    background: linear-gradient(135deg, #e8f5e9, #a5d6a7, #81c784);
+    box-shadow: 0 10px 40px rgba(102,187,106,0.4);
+  }
+  .result-box.lose {
+    background: linear-gradient(135deg, #fce4ec, #f48fb1, #e91e63);
+    box-shadow: 0 10px 40px rgba(233,30,99,0.4);
+  }
+  .result-box h2 { font-size: 40px; margin-bottom: 10px; color: #333; }
+  .result-box .result-emoji { font-size: 70px; margin: 10px 0; }
+  .result-box p { font-size: 20px; color: #555; margin-bottom: 8px; }
+  .result-btns { display: flex; gap: 12px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .res-btn {
+    font-size: 18px;
+    padding: 10px 28px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    transition: transform 0.2s;
+    color: #fff;
+  }
+  .res-btn:hover { transform: scale(1.06); }
+  .res-btn.retry { background: #ff9800; box-shadow: 0 3px 10px rgba(255,152,0,0.4); }
+  .res-btn.menu-btn { background: #78909c; box-shadow: 0 3px 10px rgba(120,144,156,0.4); }
+  .res-btn.next { background: #66bb6a; box-shadow: 0 3px 10px rgba(102,187,106,0.4); }
+
+  /* ---- 猫从天而降 ---- */
+  .falling-cat {
+    display: none;
+    position: fixed;
+    z-index: 90;
+    font-size: 100px;
+    pointer-events: none;
+  }
+  .falling-cat.show {
+    display: block;
+    animation: catFall 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes catFall {
+    0% { top: -150px; transform: rotate(0deg) scale(0.5); }
+    60% { transform: rotate(360deg) scale(1.2); }
+    80% { transform: rotate(380deg) scale(1); }
+    100% { top: var(--land-y); transform: rotate(360deg) scale(1); }
+  }
+
+  /* ---- 移动端方向键 ---- */
+  .mobile-controls {
+    display: none;
+    z-index: 10;
+    margin-top: 12px;
+    gap: 4px;
+  }
+  .arrow-btn {
+    width: 56px;
+    height: 56px;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.25);
+    border-radius: 14px;
+    color: #fff;
+    font-size: 26px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .arrow-btn:active { background: rgba(255,204,2,0.3); }
+  .arrow-grid {
+    display: grid;
+    grid-template-areas:
+      ". up ."
+      "left down right";
+    gap: 5px;
+  }
+  .arrow-grid .up { grid-area: up; }
+  .arrow-grid .down { grid-area: down; }
+  .arrow-grid .left { grid-area: left; }
+  .arrow-grid .right { grid-area: right; }
+
+  /* 移动端检测 */
+  @media (max-width: 700px) or (pointer: coarse) {
+    .mobile-controls { display: flex; }
+  }
+
+  .keyboard-hint {
+    margin-top: 8px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.35);
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+
+<!-- 星星背景 -->
+<div class="stars" id="starsContainer"></div>
+
+<!-- 月亮 -->
+<div class="moon"></div>
+
+<h1>小老鼠偷油吃 吱吱~</h1>
+
+<!-- 信息栏（游戏中显示） -->
+<div class="info-bar" id="infoBar" style="display:none">
+  <span id="levelInfo">关卡: 简单</span>
+  <span class="timer" id="timerDisplay">时间: 10s</span>
+  <span id="stepDisplay">步数: 0</span>
+</div>
+
+<!-- 难度选择菜单 -->
+<div class="menu" id="menuScreen">
+  <h2>选择难度</h2>
+  <div class="difficulty-btns">
+    <button class="diff-btn diff-easy" onclick="startGame('easy')">
+      简单<br><span style="font-size:14px">7x7 迷宫<br>限时 25 秒</span>
+    </button>
+    <button class="diff-btn diff-medium" onclick="startGame('medium')">
+      中等<br><span style="font-size:14px">11x11 迷宫<br>限时 45 秒</span>
+    </button>
+    <button class="diff-btn diff-hard" onclick="startGame('hard')">
+      困难<br><span style="font-size:14px">17x17 迷宫<br>限时 65 秒</span>
+    </button>
+  </div>
+  <p class="menu-hint">用键盘 方向键 或 WASD 控制小老鼠移动</p>
+</div>
+
+<!-- 游戏画布 -->
+<div class="game-wrapper" id="gameWrapper" style="display:none">
+  <canvas id="gameCanvas"></canvas>
+</div>
+
+<!-- 手机方向键 -->
+<div class="mobile-controls" id="mobileControls">
+  <div class="arrow-grid">
+    <button class="arrow-btn up" onclick="movePlayer(0,-1)">^</button>
+    <button class="arrow-btn left" onclick="movePlayer(-1,0)"><</button>
+    <button class="arrow-btn down" onclick="movePlayer(0,1)">v</button>
+    <button class="arrow-btn right" onclick="movePlayer(1,0)">></button>
+  </div>
+</div>
+
+<p class="keyboard-hint" id="keyboardHint" style="display:none">方向键 / WASD 移动小老鼠</p>
+
+<!-- 猫从天而降 -->
+<div class="falling-cat" id="fallingCat">🐱</div>
+
+<!-- 结果画面 -->
+<div class="result-screen" id="resultScreen">
+  <div class="result-box" id="resultBox">
+    <h2 id="resultTitle"></h2>
+    <div class="result-emoji" id="resultEmoji"></div>
+    <p id="resultText"></p>
+    <p id="resultStats" style="font-size:16px; color:#777"></p>
+    <div class="result-btns">
+      <button class="res-btn retry" onclick="retryLevel()">再来一次</button>
+      <button class="res-btn next" id="nextBtn" onclick="nextLevel()" style="display:none">下一关</button>
+      <button class="res-btn menu-btn" onclick="backToMenu()">选难度</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== 配置 =====================
+const DIFFICULTIES = {
+  easy:   { cols: 7,  rows: 7,  time: 25, label: '简单', cell: 52 },
+  medium: { cols: 11, rows: 11, time: 45, label: '中等', cell: 40 },
+  hard:   { cols: 17, rows: 17, time: 65, label: '困难', cell: 30 },
+};
+const WALL = 1;
+const PATH = 0;
+
+let currentDifficulty = 'easy';
+let maze = [];
+let mazeRows = 0;
+let mazeCols = 0;
+let cellSize = 40;
+let playerR = 0, playerC = 0;  // 老鼠位置（行列）
+let oilR = 0, oilC = 0;        // 油的位置
+let timeLeft = 0;
+let steps = 0;
+let gameActive = false;
+let timerId = null;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// ===================== 星星背景 =====================
+(function createStars() {
+  const container = document.getElementById('starsContainer');
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'twinkle-star';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.setProperty('--dur', (2 + Math.random() * 4) + 's');
+    s.style.animationDelay = (Math.random() * 3) + 's';
+    s.style.width = (2 + Math.random() * 3) + 'px';
+    s.style.height = s.style.width;
+    container.appendChild(s);
+  }
+})();
+
+// ===================== 迷宫生成（递归回溯法） =====================
+function generateMaze(rows, cols) {
+  // 迷宫的底层尺寸: (2*rows+1) x (2*cols+1)
+  // 奇数坐标 = 通道，偶数坐标 = 墙壁
+  const R = rows * 2 + 1;
+  const C = cols * 2 + 1;
+  const grid = [];
+  for (let r = 0; r < R; r++) {
+    grid[r] = [];
+    for (let c = 0; c < C; c++) {
+      grid[r][c] = WALL;
+    }
+  }
+
+  // 打通通道
+  const visited = [];
+  for (let r = 0; r < rows; r++) {
+    visited[r] = [];
+    for (let c = 0; c < cols; c++) {
+      visited[r][c] = false;
+    }
+  }
+
+  const dirs = [[0,1],[0,-1],[1,0],[-1,0]];
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // 递归回溯
+  const stack = [];
+  function carve(r, c) {
+    visited[r][c] = true;
+    grid[r * 2 + 1][c * 2 + 1] = PATH;
+
+    const shuffled = shuffle([...dirs]);
+    for (const [dr, dc] of shuffled) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && !visited[nr][nc]) {
+        // 打通中间的墙
+        grid[r * 2 + 1 + dr][c * 2 + 1 + dc] = PATH;
+        carve(nr, nc);
+      }
+    }
+  }
+
+  carve(0, 0);
+
+  return grid;
+}
+
+// ===================== 开始游戏 =====================
+function startGame(diff) {
+  currentDifficulty = diff;
+  const cfg = DIFFICULTIES[diff];
+
+  // 生成迷宫
+  maze = generateMaze(cfg.rows, cfg.cols);
+  mazeRows = maze.length;
+  mazeCols = maze[0].length;
+  cellSize = cfg.cell;
+
+  // 设置画布大小
+  canvas.width = mazeCols * cellSize;
+  canvas.height = mazeRows * cellSize;
+
+  // 老鼠起点: 左上角第一个通道格 (1,1)
+  playerR = 1;
+  playerC = 1;
+
+  // 油的位置: 迷宫中心
+  oilR = Math.floor(mazeRows / 2);
+  oilC = Math.floor(mazeCols / 2);
+  // 确保中心是通道
+  if (maze[oilR][oilC] === WALL) {
+    // 找附近的通道
+    for (let dr = 0; dr <= 2; dr++) {
+      for (let dc = 0; dc <= 2; dc++) {
+        for (const [sr, sc] of [[dr,dc],[-dr,dc],[dr,-dc],[-dr,-dc]]) {
+          const tr = oilR + sr;
+          const tc = oilC + sc;
+          if (tr > 0 && tr < mazeRows-1 && tc > 0 && tc < mazeCols-1 && maze[tr][tc] === PATH) {
+            oilR = tr;
+            oilC = tc;
+            dr = 99; dc = 99; // 跳出所有循环
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  timeLeft = cfg.time;
+  steps = 0;
+  gameActive = true;
+
+  // UI
+  document.getElementById('menuScreen').style.display = 'none';
+  document.getElementById('gameWrapper').style.display = '';
+  document.getElementById('infoBar').style.display = '';
+  document.getElementById('keyboardHint').style.display = '';
+  document.getElementById('levelInfo').textContent = `关卡: ${cfg.label}`;
+  document.getElementById('resultScreen').classList.remove('show');
+  document.getElementById('fallingCat').classList.remove('show');
+  document.getElementById('fallingCat').style.display = 'none';
+
+  updateInfoBar();
+  drawMaze();
+
+  // 开始倒计时
+  if (timerId) clearInterval(timerId);
+  timerId = setInterval(() => {
+    if (!gameActive) return;
+    timeLeft--;
+    updateInfoBar();
+    if (timeLeft <= 0) {
+      timeUp();
+    }
+  }, 1000);
+
+  // 聚焦以便键盘控制
+  canvas.focus();
+}
+
+// ===================== 信息栏更新 =====================
+function updateInfoBar() {
+  const timerEl = document.getElementById('timerDisplay');
+  timerEl.textContent = `时间: ${timeLeft}s`;
+  timerEl.classList.toggle('warning', timeLeft <= 5);
+  document.getElementById('stepDisplay').textContent = `步数: ${steps}`;
+}
+
+// ===================== 绘制迷宫 =====================
+function drawMaze() {
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // 背景
+  ctx.fillStyle = '#2d2d44';
+  ctx.fillRect(0, 0, w, h);
+
+  for (let r = 0; r < mazeRows; r++) {
+    for (let c = 0; c < mazeCols; c++) {
+      const x = c * cellSize;
+      const y = r * cellSize;
+
+      if (maze[r][c] === WALL) {
+        // 墙壁 - 砖墙效果
+        ctx.fillStyle = '#5d4e6d';
+        ctx.fillRect(x, y, cellSize, cellSize);
+        ctx.fillStyle = '#6b5b7b';
+        ctx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+        // 砖缝
+        ctx.strokeStyle = '#4a3b5a';
+        ctx.lineWidth = 0.5;
+        ctx.strokeRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+      } else {
+        // 通道 - 木地板色
+        ctx.fillStyle = '#3d3522';
+        ctx.fillRect(x, y, cellSize, cellSize);
+        ctx.fillStyle = '#4a4030';
+        ctx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+      }
+    }
+  }
+
+  // 绘制油
+  drawOil();
+
+  // 绘制老鼠
+  drawMouse();
+}
+
+// ===================== 绘制油瓶 =====================
+function drawOil() {
+  const cx = oilC * cellSize + cellSize / 2;
+  const cy = oilR * cellSize + cellSize / 2;
+  const s = cellSize * 0.38;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // 油瓶光晕
+  const glow = ctx.createRadialGradient(0, 0, s * 0.3, 0, 0, s * 1.8);
+  glow.addColorStop(0, 'rgba(255,204,2,0.25)');
+  glow.addColorStop(1, 'rgba(255,204,2,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 油瓶身体
+  ctx.fillStyle = '#8d6e63';
+  roundRect(ctx, -s * 0.5, -s * 0.2, s, s * 1.1, 4);
+  ctx.fill();
+
+  // 油 - 金色
+  ctx.fillStyle = '#ffc107';
+  roundRect(ctx, -s * 0.4, 0, s * 0.8, s * 0.7, 3);
+  ctx.fill();
+
+  // 油的高光
+  ctx.fillStyle = 'rgba(255,243,224,0.5)';
+  roundRect(ctx, -s * 0.3, 0.05 * s, s * 0.3, s * 0.4, 2);
+  ctx.fill();
+
+  // 瓶口
+  ctx.fillStyle = '#6d4c41';
+  roundRect(ctx, -s * 0.25, -s * 0.5, s * 0.5, s * 0.35, 2);
+  ctx.fill();
+
+  // "油" 字
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${s * 0.5}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('油', 0, s * 0.35);
+
+  ctx.restore();
+}
+
+// ===================== 绘制小老鼠 =====================
+function drawMouse() {
+  const cx = playerC * cellSize + cellSize / 2;
+  const cy = playerR * cellSize + cellSize / 2;
+  const s = cellSize * 0.38;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // 身体
+  ctx.fillStyle = '#9e9e9e';
+  ctx.beginPath();
+  ctx.ellipse(0, s * 0.15, s * 0.65, s * 0.55, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 肚子
+  ctx.fillStyle = '#e0e0e0';
+  ctx.beginPath();
+  ctx.ellipse(0, s * 0.25, s * 0.4, s * 0.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 耳朵
+  ctx.fillStyle = '#9e9e9e';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.4, -s * 0.45, s * 0.3, s * 0.35, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(s * 0.4, -s * 0.45, s * 0.3, s * 0.35, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 内耳
+  ctx.fillStyle = '#f48fb1';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.4, -s * 0.42, s * 0.18, s * 0.22, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(s * 0.4, -s * 0.42, s * 0.18, s * 0.22, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 头
+  ctx.fillStyle = '#9e9e9e';
+  ctx.beginPath();
+  ctx.ellipse(0, -s * 0.15, s * 0.5, s * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 眼睛
+  ctx.fillStyle = '#222';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.2, -s * 0.2, s * 0.1, s * 0.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(s * 0.2, -s * 0.2, s * 0.1, s * 0.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 眼睛高光
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(-s * 0.17, -s * 0.24, s * 0.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(s * 0.23, -s * 0.24, s * 0.05, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 鼻子
+  ctx.fillStyle = '#f48fb1';
+  ctx.beginPath();
+  ctx.ellipse(0, -s * 0.05, s * 0.08, s * 0.06, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 胡须
+  ctx.strokeStyle = '#bbb';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.6, -s * 0.12); ctx.lineTo(-s * 0.15, -s * 0.05);
+  ctx.moveTo(-s * 0.55, 0.02 * s); ctx.lineTo(-s * 0.15, 0);
+  ctx.moveTo(s * 0.6, -s * 0.12); ctx.lineTo(s * 0.15, -s * 0.05);
+  ctx.moveTo(s * 0.55, 0.02 * s); ctx.lineTo(s * 0.15, 0);
+  ctx.stroke();
+
+  // 尾巴
+  ctx.strokeStyle = '#9e9e9e';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.65);
+  ctx.quadraticCurveTo(s * 0.6, s * 0.8, s * 0.3, s * 1.1);
+  ctx.stroke();
+
+  // 腮红
+  ctx.fillStyle = 'rgba(244,143,177,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.35, 0, s * 0.1, s * 0.07, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(s * 0.35, 0, s * 0.1, s * 0.07, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// ===================== 工具: 圆角矩形 =====================
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ===================== 移动老鼠 =====================
+function movePlayer(dc, dr) {
+  if (!gameActive) return;
+
+  const newR = playerR + dr;
+  const newC = playerC + dc;
+
+  // 边界 & 墙壁检测
+  if (newR < 0 || newR >= mazeRows || newC < 0 || newC >= mazeCols) return;
+  if (maze[newR][newC] === WALL) return;
+
+  playerR = newR;
+  playerC = newC;
+  steps++;
+  updateInfoBar();
+  drawMaze();
+
+  // 到达油的位置？
+  if (playerR === oilR && playerC === oilC) {
+    win();
+  }
+}
+
+// ===================== 键盘控制 =====================
+document.addEventListener('keydown', (e) => {
+  if (!gameActive) return;
+
+  switch (e.key) {
+    case 'ArrowUp':    case 'w': case 'W': movePlayer(0, -1); e.preventDefault(); break;
+    case 'ArrowDown':  case 's': case 'S': movePlayer(0, 1);  e.preventDefault(); break;
+    case 'ArrowLeft':  case 'a': case 'A': movePlayer(-1, 0); e.preventDefault(); break;
+    case 'ArrowRight': case 'd': case 'D': movePlayer(1, 0);  e.preventDefault(); break;
+  }
+});
+
+// ===================== 时间到 - 猫来了！ =====================
+function timeUp() {
+  gameActive = false;
+  if (timerId) { clearInterval(timerId); timerId = null; }
+
+  // 猫从天而降
+  const catEl = document.getElementById('fallingCat');
+  const canvasRect = canvas.getBoundingClientRect();
+  const mouseScreenX = canvasRect.left + playerC * cellSize + cellSize / 2 - 50;
+  const mouseScreenY = canvasRect.top + playerR * cellSize + cellSize / 2 - 50;
+
+  catEl.style.left = mouseScreenX + 'px';
+  catEl.style.setProperty('--land-y', mouseScreenY + 'px');
+  catEl.style.display = 'block';
+  catEl.classList.remove('show');
+  void catEl.offsetWidth;
+  catEl.classList.add('show');
+
+  // 猫落地后显示结果
+  setTimeout(() => {
+    showResult(false);
+  }, 1500);
+}
+
+// ===================== 胜利！ =====================
+function win() {
+  gameActive = false;
+  if (timerId) { clearInterval(timerId); timerId = null; }
+
+  // 老鼠吃油动画 - 在Canvas上画开心的老鼠
+  drawWinAnimation();
+
+  setTimeout(() => {
+    showResult(true);
+  }, 1200);
+}
+
+// ===================== 胜利动画 =====================
+function drawWinAnimation() {
+  drawMaze();
+
+  const cx = oilC * cellSize + cellSize / 2;
+  const cy = oilR * cellSize + cellSize / 2;
+
+  // 画几个爱心
+  ctx.font = `${cellSize * 0.4}px sans-serif`;
+  ctx.textAlign = 'center';
+  const hearts = ['💕', '✨', '🧀', '💛'];
+  for (let i = 0; i < hearts.length; i++) {
+    const angle = (i / hearts.length) * Math.PI * 2;
+    const dist = cellSize * 0.8;
+    ctx.fillText(hearts[i], cx + Math.cos(angle) * dist, cy + Math.sin(angle) * dist);
+  }
+}
+
+// ===================== 显示结果 =====================
+function showResult(isWin) {
+  const box = document.getElementById('resultBox');
+  const title = document.getElementById('resultTitle');
+  const emoji = document.getElementById('resultEmoji');
+  const text = document.getElementById('resultText');
+  const stats = document.getElementById('resultStats');
+  const nextBtn = document.getElementById('nextBtn');
+
+  box.className = 'result-box ' + (isWin ? 'win' : 'lose');
+
+  if (isWin) {
+    title.textContent = '老鼠赢啦!';
+    emoji.textContent = '🐭🧀💕';
+    text.textContent = '小老鼠成功偷到油啦~\n好聪明的小老鼠!';
+    const cfg = DIFFICULTIES[currentDifficulty];
+    const usedTime = cfg.time - timeLeft;
+    stats.textContent = `用时: ${usedTime}秒 | 步数: ${steps}步`;
+
+    // 有下一关可以玩
+    const levels = ['easy', 'medium', 'hard'];
+    const idx = levels.indexOf(currentDifficulty);
+    if (idx < levels.length - 1) {
+      nextBtn.style.display = '';
+      nextBtn.textContent = `下一关 (${DIFFICULTIES[levels[idx + 1]].label})`;
+    } else {
+      nextBtn.style.display = 'none';
+    }
+  } else {
+    title.textContent = '猫咪赢啦!';
+    emoji.textContent = '🐱💨🐭';
+    text.textContent = '时间到! 猫咪从天而降\n把小老鼠抓住啦!';
+    stats.textContent = `走了 ${steps} 步，但没到达油的位置~`;
+    nextBtn.style.display = 'none';
+  }
+
+  document.getElementById('resultScreen').classList.add('show');
+}
+
+// ===================== 重试 =====================
+function retryLevel() {
+  document.getElementById('resultScreen').classList.remove('show');
+  startGame(currentDifficulty);
+}
+
+// ===================== 下一关 =====================
+function nextLevel() {
+  document.getElementById('resultScreen').classList.remove('show');
+  const levels = ['easy', 'medium', 'hard'];
+  const idx = levels.indexOf(currentDifficulty);
+  if (idx < levels.length - 1) {
+    startGame(levels[idx + 1]);
+  }
+}
+
+// ===================== 回菜单 =====================
+function backToMenu() {
+  document.getElementById('resultScreen').classList.remove('show');
+  document.getElementById('gameWrapper').style.display = 'none';
+  document.getElementById('infoBar').style.display = 'none';
+  document.getElementById('keyboardHint').style.display = 'none';
+  document.getElementById('fallingCat').classList.remove('show');
+  document.getElementById('fallingCat').style.display = 'none';
+  document.getElementById('menuScreen').style.display = '';
+  gameActive = false;
+  if (timerId) { clearInterval(timerId); timerId = null; }
+}
+</script>
+</body>
+</html>

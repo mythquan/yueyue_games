@@ -478,6 +478,260 @@
 </div>
 
 <script>
+// ===================== 音频系统 =====================
+let audioCtx = null;
+let bgmAudio = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+// --- 背景音乐 (神秘夜晚氛围在线音乐) ---
+function startBGM() {
+  if (!bgmAudio) {
+    bgmAudio = new Audio('https://cdn.pixabay.com/audio/2022/02/07/audio_b5d1e18909.mp3');
+    bgmAudio.loop = true;
+    bgmAudio.volume = 0.25;
+  }
+  bgmAudio.currentTime = 0;
+  bgmAudio.play().catch(() => {});
+}
+
+function stopBGM() {
+  if (bgmAudio) {
+    bgmAudio.pause();
+    bgmAudio.currentTime = 0;
+  }
+}
+
+// --- 脚步声 (轻快的"嗒嗒"声) ---
+function playStepSound() {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+
+  // 主音：短促的轻敲
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(800 + Math.random() * 200, now);
+  osc.frequency.exponentialRampToValueAtTime(400, now + 0.06);
+  gain.gain.setValueAtTime(0.15, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.08);
+
+  // 轻微的"沙沙"质感 (噪声模拟)
+  const bufSize = ctx.sampleRate * 0.04;
+  const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * 0.03;
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = buf;
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(0.08, now);
+  nGain.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
+  noise.connect(nGain).connect(ctx.destination);
+  noise.start(now);
+  noise.stop(now + 0.04);
+}
+
+// --- 撞墙声 (闷闷的"咚") ---
+function playBumpSound() {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(150, now);
+  osc.frequency.exponentialRampToValueAtTime(60, now + 0.12);
+  gain.gain.setValueAtTime(0.25, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.15);
+
+  // 撞击质感
+  const osc2 = ctx.createOscillator();
+  const gain2 = ctx.createGain();
+  osc2.type = 'square';
+  osc2.frequency.setValueAtTime(100, now);
+  osc2.frequency.exponentialRampToValueAtTime(40, now + 0.08);
+  gain2.gain.setValueAtTime(0.06, now);
+  gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+  osc2.connect(gain2).connect(ctx.destination);
+  osc2.start(now);
+  osc2.stop(now + 0.1);
+}
+
+// --- 倒计时滴答声 (紧张的"嘀") ---
+function playTickSound() {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(1200, now);
+  osc.frequency.exponentialRampToValueAtTime(800, now + 0.05);
+  gain.gain.setValueAtTime(0.2, now);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.1);
+}
+
+// --- 胜利音乐 (欢快上升旋律，小老鼠偷到油啦!) ---
+function playVictorySound() {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+
+  // 欢快旋律: G A B D' E' G' (六个音符上升)
+  const notes = [392, 440, 494, 587, 659, 784];
+  const noteDur = 0.15;
+
+  notes.forEach((freq, i) => {
+    // 主音
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, now + i * noteDur);
+    gain.gain.linearRampToValueAtTime(0.13, now + i * noteDur + 0.02);
+    gain.gain.setValueAtTime(0.13, now + i * noteDur + noteDur * 0.7);
+    gain.gain.linearRampToValueAtTime(0, now + i * noteDur + noteDur);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now + i * noteDur);
+    osc.stop(now + i * noteDur + noteDur);
+
+    // 泛音
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.value = freq * 2;
+    gain2.gain.setValueAtTime(0, now + i * noteDur);
+    gain2.gain.linearRampToValueAtTime(0.05, now + i * noteDur + 0.02);
+    gain2.gain.linearRampToValueAtTime(0, now + i * noteDur + noteDur);
+    osc2.connect(gain2).connect(ctx.destination);
+    osc2.start(now + i * noteDur);
+    osc2.stop(now + i * noteDur + noteDur);
+  });
+
+  // 尾音：最后一个音持续更久 + 颤音
+  const endTime = now + notes.length * noteDur;
+  const finalOsc = ctx.createOscillator();
+  const finalGain = ctx.createGain();
+  finalOsc.type = 'sine';
+  finalOsc.frequency.setValueAtTime(784, endTime);
+  const vibrato = ctx.createOscillator();
+  const vibratoGain = ctx.createGain();
+  vibrato.frequency.value = 6;
+  vibratoGain.gain.value = 12;
+  vibrato.connect(vibratoGain).connect(finalOsc.frequency);
+  vibrato.start(endTime);
+  vibrato.stop(endTime + 0.7);
+  finalGain.gain.setValueAtTime(0.15, endTime);
+  finalGain.gain.exponentialRampToValueAtTime(0.01, endTime + 0.7);
+  finalOsc.connect(finalGain).connect(ctx.destination);
+  finalOsc.start(endTime);
+  finalOsc.stop(endTime + 0.7);
+
+  // 额外的"叮叮"庆祝音
+  for (let j = 0; j < 3; j++) {
+    const t = endTime + 0.3 + j * 0.2;
+    const bell = ctx.createOscillator();
+    const bGain = ctx.createGain();
+    bell.type = 'sine';
+    bell.frequency.value = 1200 + j * 200;
+    bGain.gain.setValueAtTime(0.08, t);
+    bGain.gain.exponentialRampToValueAtTime(0.01, t + 0.2);
+    bell.connect(bGain).connect(ctx.destination);
+    bell.start(t);
+    bell.stop(t + 0.2);
+  }
+}
+
+// --- 失败音效 (猫咪来了! 紧张下降音) ---
+function playFailSound() {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+
+  // 猫叫般的紧张下降音
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(600, now);
+  osc.frequency.exponentialRampToValueAtTime(150, now + 0.5);
+  gain.gain.setValueAtTime(0.15, now);
+  gain.gain.linearRampToValueAtTime(0.18, now + 0.1);
+  gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.6);
+
+  // "喵~"的颤音效果
+  const osc2 = ctx.createOscillator();
+  const gain2 = ctx.createGain();
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(800, now + 0.1);
+  osc2.frequency.exponentialRampToValueAtTime(200, now + 0.7);
+  // 颤音
+  const vib = ctx.createOscillator();
+  const vibG = ctx.createGain();
+  vib.frequency.value = 8;
+  vibG.gain.value = 30;
+  vib.connect(vibG).connect(osc2.frequency);
+  vib.start(now + 0.1);
+  vib.stop(now + 0.7);
+  gain2.gain.setValueAtTime(0.1, now + 0.1);
+  gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.7);
+  osc2.connect(gain2).connect(ctx.destination);
+  osc2.start(now + 0.1);
+  osc2.stop(now + 0.7);
+
+  // 低沉的"砰" (猫落地)
+  setTimeout(() => {
+    const ctx2 = getAudioCtx();
+    const t = ctx2.currentTime;
+    const boom = ctx2.createOscillator();
+    const bGain = ctx2.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(80, t);
+    boom.frequency.exponentialRampToValueAtTime(30, t + 0.2);
+    bGain.gain.setValueAtTime(0.3, t);
+    bGain.gain.exponentialRampToValueAtTime(0.01, t + 0.25);
+    boom.connect(bGain).connect(ctx2.destination);
+    boom.start(t);
+    boom.stop(t + 0.25);
+  }, 800);
+}
+
+// --- 吃到油的"吱吱"声 ---
+function playEatSound() {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+
+  // 高兴的"吱吱吱"
+  for (let i = 0; i < 3; i++) {
+    const t = now + i * 0.12;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1800 + i * 300, t);
+    osc.frequency.exponentialRampToValueAtTime(1200 + i * 200, t + 0.08);
+    gain.gain.setValueAtTime(0.12, t);
+    gain.gain.exponentialRampToValueAtTime(0.01, t + 0.1);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.1);
+  }
+}
+
 // ===================== 配置 =====================
 const DIFFICULTIES = {
   easy:   { cols: 7,  rows: 7,  time: 25, label: '简单', cell: 52 },
@@ -652,12 +906,19 @@ function startGame(diff) {
   updateInfoBar();
   drawMaze();
 
+  // 开始背景音乐
+  startBGM();
+
   // 开始倒计时
   if (timerId) clearInterval(timerId);
   timerId = setInterval(() => {
     if (!gameActive) return;
     timeLeft--;
     updateInfoBar();
+    // 最后5秒滴答警告
+    if (timeLeft <= 5 && timeLeft > 0) {
+      playTickSound();
+    }
     if (timeLeft <= 0) {
       timeUp();
     }
@@ -873,12 +1134,16 @@ function movePlayer(dc, dr) {
   const newR = playerR + dr;
   const newC = playerC + dc;
 
-  if (newR < 0 || newR >= mazeRows || newC < 0 || newC >= mazeCols) return;
-  if (maze[newR][newC] === WALL) return;
+  // 撞墙或出界
+  if (newR < 0 || newR >= mazeRows || newC < 0 || newC >= mazeCols || maze[newR][newC] === WALL) {
+    playBumpSound();
+    return;
+  }
 
   playerR = newR;
   playerC = newC;
   steps++;
+  playStepSound();
   updateInfoBar();
   drawMaze();
 
@@ -943,6 +1208,9 @@ function timeUp() {
   gameActive = false;
   if (timerId) { clearInterval(timerId); timerId = null; }
 
+  stopBGM();
+  playFailSound();
+
   const catEl = document.getElementById('fallingCat');
   const canvasRect = canvas.getBoundingClientRect();
   // canvas 可能被 CSS 缩放，计算实际渲染比例
@@ -968,6 +1236,10 @@ function timeUp() {
 function win() {
   gameActive = false;
   if (timerId) { clearInterval(timerId); timerId = null; }
+
+  stopBGM();
+  playEatSound();
+  setTimeout(() => playVictorySound(), 400);
 
   drawWinAnimation();
 
@@ -1057,6 +1329,7 @@ function backToMenu() {
   document.getElementById('fallingCat').style.display = 'none';
   document.getElementById('menuScreen').style.display = '';
   gameActive = false;
+  stopBGM();
   if (timerId) { clearInterval(timerId); timerId = null; }
 }
 </script>
